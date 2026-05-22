@@ -60,6 +60,18 @@ def rounded_mask(size: tuple[int, int], radius: int) -> Image.Image:
     return mask
 
 
+def render_italic_text(text: str, font: ImageFont.FreeTypeFont, color: tuple, shear: float = 0.3) -> Image.Image:
+    """Render text with a right-leaning italic shear effect."""
+    tmp = Image.new("RGBA", (1, 1))
+    bbox = ImageDraw.Draw(tmp).textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    offset = int(shear * th)
+    img = Image.new("RGBA", (tw + offset, th), (0, 0, 0, 0))
+    ImageDraw.Draw(img).text((offset, -bbox[1]), text, font=font, fill=(*color, 255))
+    return img.transform(img.size, Image.AFFINE, (1, shear, 0, 0, 1, 0), resample=Image.BILINEAR)
+
+
 def draw_iphone_frame(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, bezel: int) -> None:
     r = int(w * 0.12)
     draw.rounded_rectangle([(x, y), (x+w, y+h)], radius=r, fill=(20, 20, 20))
@@ -176,6 +188,7 @@ def composite(panoramic_bg: Image.Image, slot_x: int,
     font_h  = fit_font(int(out_h * dev_cfg["font_headline_ratio"]), font_file, headline, max_text_w, draw)
     bbox_h  = draw.textbbox((0, 0), headline, font=font_h)
     hh      = bbox_h[3] - bbox_h[1]
+    hw      = bbox_h[2] - bbox_h[0]
 
     if subheadline:
         font_s       = load_font(int(out_h * dev_cfg["font_sub_ratio"]), font_file)
@@ -185,14 +198,26 @@ def composite(panoramic_bg: Image.Image, slot_x: int,
     else:
         text_block_h = hh
 
-    text_y = (device_y - text_block_h) // 2
-    hw     = bbox_h[2] - bbox_h[0]
-    draw.text(((out_w - hw) // 2, text_y), headline, font=font_h, fill=(*accent_color, 255))
+    text_y     = (device_y - text_block_h) // 2
+    headline_x = (out_w - hw) // 2
+    draw.text((headline_x, text_y), headline, font=font_h, fill=(*accent_color, 255))
 
     if subheadline:
         sw = bbox_s[2] - bbox_s[0]
         draw.text(((out_w - sw) // 2, text_y + hh + int(out_h * 0.012)),
                   subheadline, font=font_s, fill=(*text_color, 255))
+
+    # --- NEW! badge：從 filename 自動偵測，絕對位置＋斜體 ---
+    filename   = item[device_key]
+    has_new    = "new" in Path(filename).stem.lower()
+    badge_text = item.get("badge") or ("NEW!" if has_new else None)
+    if badge_text:
+        badge_color = tuple(item.get("badge_color", [220, 30, 30]))
+        font_badge  = load_font(int(out_h * dev_cfg["font_sub_ratio"]), font_file)
+        badge_img   = render_italic_text(badge_text, font_badge, badge_color)
+        badge_x     = padding_x
+        badge_y     = int(device_y * 0.12)
+        canvas.paste(badge_img, (badge_x, badge_y), badge_img)
 
     return canvas.convert("RGB")
 
