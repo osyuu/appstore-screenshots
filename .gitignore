@@ -14,3 +14,12 @@ apps/*/screenshots/*
 apps/*/
 !apps/MyApp/
 !apps/MyApp/**
+
+# Fonts are injected locally per app (licenses vary); keep the dir only
+assets/fonts/*
+!assets/fonts/.gitkeep
+
+# Local-only, app-specific design deliverables (mockups/specs) and
+# rendering experiments — not part of the generic tool
+design/
+render/
