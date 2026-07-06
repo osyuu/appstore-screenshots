@@ -4,6 +4,8 @@ App Store Screenshot Generator
 Usage: python generate.py --app MyApp [--device iphone|ipad|all]
 """
 
+from __future__ import annotations  # PEP 604 `X | None` annotations on Python 3.9
+
 import argparse
 import math
 import random
