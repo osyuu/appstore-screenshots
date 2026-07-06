@@ -16,16 +16,27 @@ raw screenshot ──► config.yaml (copy + style) ──► HTML template ─�
 
 ## 1. Requirements & install
 
-- **Python 3.9+** and **PyYAML**
+- **Python 3.9+** with **PyYAML** — the only Python dependency. Install it
+  with whatever you already use; the tool doesn't care:
+
+  ```bash
+  # uv (no install step needed — resolve on the fly):
+  uv run --with pyyaml python render.py --app MyApp
+
+  # or via make, pointing PYTHON at any interpreter:
+  make render APP=MyApp PYTHON="uv run python"      # uv-managed env
+  make render APP=MyApp PYTHON=.venv/bin/python     # a classic venv
+  make render APP=MyApp                             # system python3 (default)
+
+  # pip into the default interpreter:
+  make install          # = $(PYTHON) -m pip install -r requirements.txt
+  ```
+
 - **Google Chrome or Chromium** — auto-detected at
   `/Applications/Google Chrome.app/...`, `google-chrome`, `chromium`;
   override with the `CHROME_BIN` env var if yours lives elsewhere.
 - macOS + Xcode command line tools only if you use `scripts/capture.sh`
   (it wraps `xcrun simctl`).
-
-```bash
-make install          # python3 -m venv .venv && pip install -r requirements.txt
-```
 
 ---
 
@@ -104,9 +115,9 @@ make render APP=MyApp                  # all configured devices
 make render APP=MyApp DEVICE=iphone   # iPhone only → 1284×2778 PNGs
 make render APP=MyApp DEVICE=ipad     # iPad only   → 2048×2732 PNGs
 
-# equivalent direct calls:
-.venv/bin/python render.py --app MyApp --device all
-.venv/bin/python render.py --app MyApp --device iphone --keep-html
+# equivalent direct calls (any Python 3.9+ with PyYAML):
+python3 render.py --app MyApp --device all
+uv run --with pyyaml python render.py --app MyApp --device iphone --keep-html
 ```
 
 ### Step 4 — collect output
