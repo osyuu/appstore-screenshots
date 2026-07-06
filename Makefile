@@ -1,3 +1,7 @@
+# Targets are actions, not files (a stray `render/` dir must not satisfy
+# the render target).
+.PHONY: install render generate clean
+
 install:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
