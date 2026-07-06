@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  Generic App Store screenshot template (light/dark, iPhone + iPad).
+
+  Engine contract (render.py substitutes {{PLACEHOLDERS}}):
+    {{DEVICE}}           "iphone" | "ipad"  (class on .canvas)
+    {{THEME}}            "light" | "dark"   (from config style.theme)
+    {{ACCENT}}           accent color hex   (from config style.accent)
+    {{HEADLINE_HTML}}    headline; [[word]] -> <em>, \n -> <br>
+    {{SUBHEADLINE_HTML}} optional subheadline
+    {{SCREENSHOT_SRC}}   file:// URL of the raw app screenshot
+    {{PANEL_POS}}        0..1 position of this panel in the set (halo drift)
+
+  All geometry uses vw/vh so the same template serves any canvas size the
+  config requests (1284x2778 iPhone 6.7", 2048x2732 iPad Pro 12.9", ...).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; }
+  .canvas {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    font-family: -apple-system, "SF Pro Display", "PingFang TC",
+                 "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+
+  /* ---------- themes ---------- */
+  .light { background: linear-gradient(180deg, #F7F8FA 0%, #E9EBF0 100%); }
+  .dark  { background: linear-gradient(180deg, #15161A 0%, #1C1E24 100%); }
+  .halo { position: absolute; inset: 0; }
+  .light .halo { background: radial-gradient(
+    circle 70vw at calc(41% + var(--panel-pos) * 18%) 30%,
+    color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%); }
+  .dark .halo { background: radial-gradient(
+    circle 70vw at calc(41% + var(--panel-pos) * 18%) 30%,
+    color-mix(in srgb, var(--accent) 17%, transparent), transparent 70%); }
+
+  /* ---------- copy (centered, top) ---------- */
+  .copy { position: absolute; top: 0; left: 0; right: 0;
+          padding: 0 7vw; text-align: center; }
+  .bar { width: 4.4vw; height: 0.36vh; border-radius: 0.18vh;
+         background: var(--accent); margin: 5.7vh auto 0; }
+  h1 { font-size: 4.54vh; line-height: 1.18; font-weight: 700;
+       letter-spacing: .01em; margin: 1.6vh 0 0; text-wrap: balance; }
+  .light h1 { color: #17181C; }
+  .dark  h1 { color: #FFFFFF; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { font-size: 2.4vh; line-height: 1.4; font-weight: 400;
+         margin: 1.1vh 0 0; }
+  .sub:empty { display: none; }
+  .light .sub { color: #5A5E6B; }
+  .dark  .sub { color: rgba(255,255,255,.64); }
+
+  /* ---------- device frame ---------- */
+  .device { position: absolute; background: #17181A; box-sizing: border-box; }
+  .iphone .device { left: 8vw; top: 26.6vh; width: 84vw;
+                    border-radius: 11.7vw; padding: 2vw; }
+  .ipad .device { left: 10vw; top: 25.3vh; width: 80vw;
+                  border-radius: 4.7vw; padding: 1.7vw; }
+  .light .device { border: 3px solid #45474F;
+                   box-shadow: 0 1.3vh 2.9vh rgba(10,12,20,.32); }
+  .dark .device { border: 3px solid #4A4C55;
+                  box-shadow: 0 1.3vh 3.2vh rgba(0,0,0,.55); }
+
+  .screen { position: relative; overflow: hidden; background: #000; }
+  .iphone .screen { border-radius: 9.7vw; }
+  .iphone .screen img { width: 100%; display: block; }
+  /* iPad panel is fixed 4:3; a phone-aspect screenshot letterboxes onto a
+     black stage (no stretching). A native iPad capture fills it exactly. */
+  .ipad .screen { border-radius: 3vw; aspect-ratio: 3 / 4; }
+  .ipad .screen img { position: absolute; top: 0; height: 100%; width: auto;
+                      left: 50%; transform: translateX(-50%); }
+
+  .island { position: absolute; top: 1.9vw; left: 50%;
+            transform: translateX(-50%); width: 20.9vw; height: 5.9vw;
+            border-radius: 3vw; background: #000; }
+  .ipad .island { display: none; }
+</style>
+</head>
+<body>
+  <div class="canvas {{DEVICE}} {{THEME}}"
+       style="--accent: {{ACCENT}}; --panel-pos: {{PANEL_POS}};">
+    <div class="halo"></div>
+    <div class="copy">
+      <div class="bar"></div>
+      <h1>{{HEADLINE_HTML}}</h1>
+      <p class="sub">{{SUBHEADLINE_HTML}}</p>
+    </div>
+    <div class="device">
+      <div class="screen">
+        <img src="{{SCREENSHOT_SRC}}" alt="">
+        <div class="island"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

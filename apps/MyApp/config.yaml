@@ -1,42 +1,43 @@
+# Sample app config for the HTML + headless Chrome renderer.
+#
+#   python render.py --app MyApp [--device iphone|ipad|all]
+#
+# `template: generic` uses templates/generic.html (shared, committed).
+# An app can also ship its own look: put e.g. template.html next to this
+# file and set `template: template.html` (resolved against the app dir).
+
 app:
   name: "MyApp"
 
+template: generic
+
 devices:
   iphone:
-    output_size: [1284, 2778]     # 6.7" iPhone (App Store accepted size)
-    device_width_ratio: 0.78
-    font_headline_ratio: 0.075
-    font_sub_ratio: 0.032
-    wave_y_ratio: 0.78
-    wave_amplitude_ratio: 0.13
-
+    size: [1284, 2778]     # 6.7" iPhone (App Store accepted size)
   ipad:
-    output_size: [2048, 2732]     # 12.9" iPad Pro
-    device_width_ratio: 0.72
-    font_headline_ratio: 0.065
-    font_sub_ratio: 0.028
-    wave_y_ratio: 0.78
-    wave_amplitude_ratio: 0.13
+    size: [2048, 2732]     # 12.9" iPad Pro
 
+# Everything under style: is passed to the template as {{UPPERCASED_KEY}}.
+# The generic template understands:
+#   theme:  light | dark
+#   accent: any CSS color (headline [[keyword]], accent bar, halo tint)
 style:
-  background_color: [245, 245, 247]
-  font: "SF-Pro-Display-Bold.otf"   # place in assets/fonts/
-  bezel_ratio: 0.028
-  bottom_margin_ratio: 0.010
+  theme: light
+  accent: "#3E63DD"
 
+# headline supports manual line breaks ("\n" in a double-quoted YAML string)
+# and [[keyword]] accent marks. A screenshot item may also override any
+# style key per panel (e.g. one dark panel in a light set: add `theme: dark`
+# to that item).
 screenshots:
   - id: screen1
     iphone: "01_screen1.png"
     ipad: "01_screen1.png"
-    headline: "Your headline here."
+    headline: "Your [[headline]] here."
     subheadline: "Optional subheadline."
-    accent_color: [20, 20, 20]
-    text_color: [100, 100, 100]
 
   - id: screen2
     iphone: "02_screen2.png"
     ipad: "02_screen2.png"
     headline: "Another feature."
     subheadline: null
-    accent_color: [20, 20, 20]
-    text_color: [100, 100, 100]
