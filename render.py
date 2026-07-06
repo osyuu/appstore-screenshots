@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pyyaml"]
+# ///
 """
 App Store Screenshot Renderer — HTML template + headless Chrome.
 
@@ -10,9 +14,12 @@ typography are designed (and previewed) in a browser instead of being
 re-implemented in imaging code.
 
 Usage:
-  python render.py --app MyApp [--device iphone|ipad|all] [--keep-html]
+  uv run render.py --app MyApp [--device iphone|ipad|all] [--keep-html]
+  python render.py --app MyApp ...   # if PyYAML is already installed
 
 Requires: PyYAML + a Chrome/Chromium binary (override with $CHROME_BIN).
+The PyYAML dependency is declared inline (PEP 723) above, so `uv run`
+installs it automatically — no venv or `--with pyyaml` needed.
 """
 
 from __future__ import annotations

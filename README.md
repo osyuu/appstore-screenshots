@@ -16,19 +16,17 @@ raw screenshot ──► config.yaml (copy + style) ──► HTML template ─�
 
 ## 1. Requirements & install
 
-- **Python 3.9+** with **PyYAML** — the only Python dependency. Install it
-  with whatever you already use; the tool doesn't care:
+- **Python 3.9+** with **PyYAML** — the only Python dependency, declared
+  inline in `render.py` (PEP 723). With **uv** there's nothing to install:
 
   ```bash
-  # uv (no install step needed — resolve on the fly):
-  uv run --with pyyaml python render.py --app MyApp
+  # uv reads the inline dependency and resolves it on the fly:
+  uv run render.py --app MyApp
+  make render APP=MyApp PYTHON="uv run"             # same, via make
 
-  # or via make, pointing PYTHON at any interpreter:
-  make render APP=MyApp PYTHON="uv run python"      # uv-managed env
-  make render APP=MyApp PYTHON=.venv/bin/python     # a classic venv
+  # other interpreters (PyYAML must already be importable):
+  make render APP=MyApp PYTHON=.venv/bin/python     # a venv you manage
   make render APP=MyApp                             # system python3 (default)
-
-  # pip into the default interpreter:
   make install          # = $(PYTHON) -m pip install -r requirements.txt
   ```
 
@@ -117,7 +115,7 @@ make render APP=MyApp DEVICE=ipad     # iPad only   → 2048×2732 PNGs
 
 # equivalent direct calls (any Python 3.9+ with PyYAML):
 python3 render.py --app MyApp --device all
-uv run --with pyyaml python render.py --app MyApp --device iphone --keep-html
+uv run render.py --app MyApp --device iphone --keep-html
 ```
 
 ### Step 4 — collect output
