@@ -259,6 +259,7 @@ so optional keys are safe:
 | `{{HEADLINE_HTML}}` | headline; `[[word]]` → `<em>`, `\n` → `<br>` (style `em` for the accent) |
 | `{{SUBHEADLINE_HTML}}` | subheadline, may be empty (pair with a `:empty { display:none }`) |
 | `{{PANEL_POS}}` | 0..1 position of this panel in the set (background drift) |
+| `{{PANEL_INDEX}}` / `{{PANEL_COUNT}}` | 0-based index of this panel / panels in the set (artwork that runs across panels) |
 | `{{ANY_KEY}}` | any other `style:` / screenshot-item key, uppercased |
 
 The Chrome window is exactly the canvas, so `100vw`/`100vh` = full canvas

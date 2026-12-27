@@ -116,7 +116,8 @@ def find_screenshot(app_dir: Path, device: str, filename: str) -> Path | None:
 
 
 def build_vars(cfg: dict, item: dict, device: str, size: tuple[int, int],
-               screenshot: Path, panel_pos: float) -> dict[str, str]:
+               screenshot: Path, index: int, count: int) -> dict[str, str]:
+    panel_pos = index / (count - 1) if count > 1 else 0.5
     variables: dict[str, str] = {}
     # style-level extras first, per-item extras override
     for source in (cfg.get("style") or {}, item):
@@ -134,6 +135,8 @@ def build_vars(cfg: dict, item: dict, device: str, size: tuple[int, int],
         "HEADLINE_HTML": rich_text(item.get("headline", "")),
         "SUBHEADLINE_HTML": rich_text(item.get("subheadline") or ""),
         "PANEL_POS": f"{panel_pos:.4f}",
+        "PANEL_INDEX": str(index),
+        "PANEL_COUNT": str(count),
     })
     return variables
 
@@ -190,9 +193,8 @@ def render_device(app: str, device: str, cfg: dict, chrome: str,
             if screenshot is None:
                 print(f"    ⚠️  screenshot missing, skipped: {filename}")
                 continue
-            panel_pos = i / (len(items) - 1) if len(items) > 1 else 0.5
             variables = build_vars(cfg, item, device, size, screenshot,
-                                   panel_pos)
+                                   i, len(items))
             page = fill_template(template_html, variables)
 
             html_dir = out_dir if keep_html else Path(tmp)
