@@ -46,13 +46,21 @@ module FakeStore
     end
   end
 
-  # Takes no image, and spaceship's own waiting runs without the pauses.
-  module Outage
+  # Takes no image. spaceship's own waiting runs against it, without the pauses.
+  module BrokenServer
     def self.post_app_screenshot(**) = raise("Server error got 500")
   end
-  if STATE["outage"]
-    Spaceship::ConnectAPI::AppScreenshot.define_singleton_method(:sleep) { |_| nil }
-    Spaceship::ConnectAPI::AppScreenshotSet.define_singleton_method(:get) { |**| Struct.new(:app_screenshots).new([]) }
+  REAL_CREATE = Spaceship::ConnectAPI::AppScreenshot.method(:create)
+  Spaceship::ConnectAPI::AppScreenshot.define_singleton_method(:sleep) { |_| nil }
+  Spaceship::ConnectAPI::AppScreenshotSet.define_singleton_method(:get) { |**| Struct.new(:app_screenshots).new([]) }
+  # `server_error` in store.json is true, or [language, file] for one image that fails once.
+  Spaceship::ConnectAPI::AppScreenshot.define_singleton_method(:create) do |app_screenshot_set_id:, path:, **|
+    set = app_screenshot_set_id
+    name = File.basename(path)
+    once = STATE["server_error"] == [set.language, name]
+    STATE["server_error"] = nil if once
+    REAL_CREATE.call(client: BrokenServer, app_screenshot_set_id: "set", path: path) if once || STATE["server_error"] == true
+    set.add(name, name, Digest::MD5.file(path).hexdigest, "COMPLETE")
   end
 
   class ShotSet
@@ -85,9 +93,8 @@ module FakeStore
       name = File.basename(path)
       FakeStore.change("upload image", @localization.locale, screenshot_display_type, name)
       raise "Apple lost this image" if STATE["lose_image"] == [@localization.locale, name]
-      return Spaceship::ConnectAPI::AppScreenshot.create(client: Outage, app_screenshot_set_id: "set", path: path) if STATE["outage"]
 
-      add(name, name, Digest::MD5.file(path).hexdigest, "COMPLETE")
+      Spaceship::ConnectAPI::AppScreenshot.create(app_screenshot_set_id: self, path: path)
     end
 
     def reorder_screenshots(app_screenshot_ids:)

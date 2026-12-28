@@ -6,6 +6,9 @@
 # are tested without a key.
 
 require "json"
+# fastlane reads this while it loads. With its default of 10 at a time, Apple's
+# server answered some images with error 500.
+ENV["DELIVER_NUMBER_OF_THREADS"] = "3"
 require "fastlane"
 require "deliver"
 require "deliver/setup"
@@ -55,37 +58,75 @@ module AppStoreConnect
   end
 
   # When Apple's server fails, spaceship waits for each image, and deliver then
-  # tries the whole set four more times. Without this, an outage takes hours.
-  module GiveUpOnImage
-    def create(**)
-      raise AppStoreConnect.outage if AppStoreConnect.outage
+  # tries the missing ones four more times. That is right for a single failure,
+  # but would take hours in an outage. This tells the two apart.
+  module Outage
+    LIMIT = 5 # images in a row
+    LOCK = Mutex.new
+    @in_a_row = 0
+    @arrived = false
 
-      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      begin
-        super
-      rescue StandardError => e
-        waited = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-        # spaceship counts in whole seconds, so it can stop up to one second early.
-        AppStoreConnect.outage ||= e.message if waited >= GIVE_UP_MINUTES * 60 - 1
-        raise
+    class << self
+      attr_reader :error
+
+      def arrived
+        LOCK.synchronize do
+          @in_a_row = 0
+          @arrived = true
+        end
+      end
+
+      def gave_up(message)
+        LOCK.synchronize do
+          @in_a_row += 1
+          @last = message
+          @error ||= message if @in_a_row >= LIMIT
+        end
+      end
+
+      # A round in which images failed and none arrived is an outage too, also
+      # when there were fewer than LIMIT left to send.
+      def end_round
+        LOCK.synchronize do
+          @error ||= @last if @in_a_row.positive? && !@arrived
+          @in_a_row = 0
+          @arrived = false
+        end
       end
     end
-  end
 
-  # deliver calls this after each round of uploads, before it tries again.
-  module GiveUpOnUpload
-    def wait_for_complete(*)
-      if AppStoreConnect.outage
-        raise "App Store Connect kept failing for #{GIVE_UP_MINUTES} minutes (#{AppStoreConnect.outage}). " \
-              "That is a problem at Apple, so wait a while before you try again"
+    module Image
+      def create(**)
+        raise Outage.error if Outage.error
+
+        start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        begin
+          super.tap { Outage.arrived }
+        rescue StandardError => e
+          waited = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+          # spaceship counts in whole seconds, so it can stop up to one second early.
+          Outage.gave_up(e.message) if waited >= GIVE_UP_MINUTES * 60 - 1
+          raise
+        end
       end
+    end
 
-      super
+    # deliver calls this after each round of uploads, before it tries again.
+    module Upload
+      def wait_for_complete(*)
+        Outage.end_round
+        if Outage.error
+          raise "App Store Connect kept failing for #{GIVE_UP_MINUTES} minutes (#{Outage.error}). " \
+                "That is a problem at Apple, so wait a while before you try again"
+        end
+
+        super
+      end
     end
   end
 
   class << self
-    attr_accessor :languages, :response_path, :outage
+    attr_accessor :languages, :response_path
     attr_reader :changed
 
     # Call this before the first change. It is written at once, because the
@@ -191,8 +232,8 @@ module AppStoreConnect
       Deliver::Runner.prepend(PreviewGate)
       Deliver::UploadScreenshots.prepend(OnlyOurLanguages)
       ENV["SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT"] = GIVE_UP_MINUTES.to_s
-      Spaceship::ConnectAPI::AppScreenshot.singleton_class.prepend(GiveUpOnImage)
-      Deliver::UploadScreenshots.prepend(GiveUpOnUpload)
+      Spaceship::ConnectAPI::AppScreenshot.singleton_class.prepend(Outage::Image)
+      Deliver::UploadScreenshots.prepend(Outage::Upload)
       Deliver::Runner.new(FastlaneCore::Configuration.create(available_options, settings(request))).run
       {}
     end
