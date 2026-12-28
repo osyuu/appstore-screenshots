@@ -46,6 +46,15 @@ module FakeStore
     end
   end
 
+  # Takes no image, and spaceship's own waiting runs without the pauses.
+  module Outage
+    def self.post_app_screenshot(**) = raise("Server error got 500")
+  end
+  if STATE["outage"]
+    Spaceship::ConnectAPI::AppScreenshot.define_singleton_method(:sleep) { |_| nil }
+    Spaceship::ConnectAPI::AppScreenshotSet.define_singleton_method(:get) { |**| Struct.new(:app_screenshots).new([]) }
+  end
+
   class ShotSet
     attr_reader :screenshot_display_type, :app_screenshots
 
@@ -76,6 +85,7 @@ module FakeStore
       name = File.basename(path)
       FakeStore.change("upload image", @localization.locale, screenshot_display_type, name)
       raise "Apple lost this image" if STATE["lose_image"] == [@localization.locale, name]
+      return Spaceship::ConnectAPI::AppScreenshot.create(client: Outage, app_screenshot_set_id: "set", path: path) if STATE["outage"]
 
       add(name, name, Digest::MD5.file(path).hexdigest, "COMPLETE")
     end

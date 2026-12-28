@@ -13,6 +13,7 @@ require "deliver/setup"
 module AppStoreConnect
   UI = FastlaneCore::UI
   PLATFORM = "ios"
+  GIVE_UP_MINUTES = 2
 
   class Declined < StandardError; end
 
@@ -53,8 +54,38 @@ module AppStoreConnect
     end
   end
 
+  # When Apple's server fails, spaceship waits for each image, and deliver then
+  # tries the whole set four more times. Without this, an outage takes hours.
+  module GiveUpOnImage
+    def create(**)
+      raise AppStoreConnect.outage if AppStoreConnect.outage
+
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      begin
+        super
+      rescue StandardError => e
+        waited = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+        # spaceship counts in whole seconds, so it can stop up to one second early.
+        AppStoreConnect.outage ||= e.message if waited >= GIVE_UP_MINUTES * 60 - 1
+        raise
+      end
+    end
+  end
+
+  # deliver calls this after each round of uploads, before it tries again.
+  module GiveUpOnUpload
+    def wait_for_complete(*)
+      if AppStoreConnect.outage
+        raise "App Store Connect kept failing for #{GIVE_UP_MINUTES} minutes (#{AppStoreConnect.outage}). " \
+              "That is a problem at Apple, so wait a while before you try again"
+      end
+
+      super
+    end
+  end
+
   class << self
-    attr_accessor :languages, :response_path
+    attr_accessor :languages, :response_path, :outage
     attr_reader :changed
 
     # Call this before the first change. It is written at once, because the
@@ -159,6 +190,9 @@ module AppStoreConnect
       self.languages = request["languages"]
       Deliver::Runner.prepend(PreviewGate)
       Deliver::UploadScreenshots.prepend(OnlyOurLanguages)
+      ENV["SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT"] = GIVE_UP_MINUTES.to_s
+      Spaceship::ConnectAPI::AppScreenshot.singleton_class.prepend(GiveUpOnImage)
+      Deliver::UploadScreenshots.prepend(GiveUpOnUpload)
       Deliver::Runner.new(FastlaneCore::Configuration.create(available_options, settings(request))).run
       {}
     end

@@ -463,6 +463,20 @@ class WithRealFastlane(UploadTest):
                          "Nothing was changed")
         self.assertEqual(self.store_after()["changes"], [])
 
+    def test_gives_up_when_apple_keeps_failing(self):
+        self.use_real_fastlane()
+        script = self.root / "scripts/app_store_connect.rb"
+        limit = "GIVE_UP_MINUTES = 2"
+        self.assertIn(limit, script.read_text())
+        script.write_text(script.read_text().replace(limit, "GIVE_UP_MINUTES = 0"))
+        self.save_store(outage=True)
+        self.assertStops(self.upload(), "kept failing", "Server error got 500",
+                         "The upload did not finish", "make upload APP=Demo")
+        # One round: deliver on its own would go on for four more.
+        self.assertEqual(len(self.changes("upload image")), 12)
+        self.save_store(outage=False)
+        self.assertWorks(self.upload())
+
     def test_lost_image_that_another_language_has_too(self):
         """deliver looks for a lost image in every language, finds the other
         one and is content."""

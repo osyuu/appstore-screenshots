@@ -424,6 +424,7 @@ preview names them.
 | What you see | What to do |
 |---|---|
 | "The upload did not finish" | Run the same command again. It replaces the incomplete set. If the same difference comes back, look at that field or image in App Store Connect. |
+| "App Store Connect kept failing" | Apple's server has a problem. Wait a while, then run the same command again. Look at <https://developer.apple.com/system-status/>. Do not submit before you see "Uploaded.". |
 | "the result could not be checked" | Look at the version in App Store Connect, or run the same command again. |
 | "Nothing was changed" | Fix what is listed and run it again. |
 | "no version that can be edited" | Create a new version in App Store Connect. |

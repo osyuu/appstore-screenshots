@@ -47,6 +47,7 @@ upload:
 - Turn precheck off: it runs without a submission too, and its in-app purchase check fails with an API key.
 - Never leave `phased_release` and `reset_ratings` at deliver's default. `false` deletes what was set up in the store.
 - Ask for confirmation ourselves. deliver goes on after any answer when it cannot build its preview.
+- Give up when one image has waited 2 minutes for a failing server **(user)**. By default each image waits 20 minutes and the whole set is tried five times.
 - Never pass `app_version`: deliver would create or rename a version.
 - API key: `~/.appstoreconnect/api_key.json` (fastlane's JSON format), shared by all apps. If it is missing, say where it should be. Never print it.
 - One upload per app at a time, by a lock that the system releases when the process ends.
