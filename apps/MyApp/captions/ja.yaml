@@ -1,0 +1,9 @@
+screen1:
+  headline: "ここに[[見出し]]が入ります。"
+  subheadline: "説明文は省略できます。"
+  badge: null
+
+screen2:
+  headline: "もうひとつの機能。"
+  subheadline: null
+  badge: "新機能"

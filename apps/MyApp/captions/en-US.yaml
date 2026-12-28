@@ -1,0 +1,11 @@
+# [[word]] is drawn in the accent color. "\n" in double quotes breaks the line.
+# Every language needs the same ids and keys; write null for "none".
+screen1:
+  headline: "Your [[headline]] here."
+  subheadline: "Optional subheadline."
+  badge: null
+
+screen2:
+  headline: "Another feature."
+  subheadline: null
+  badge: "New"

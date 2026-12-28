@@ -1,6 +1,6 @@
 # Sample app config for the HTML + headless Chrome renderer.
 #
-#   python render.py --app MyApp [--device iphone|ipad|all]
+#   python render.py --app MyApp [--device iphone|ipad|all] [--locale ja]
 #
 # `template: generic` uses templates/generic.html (shared, committed).
 # An app can also ship its own look: put e.g. template.html next to this
@@ -10,6 +10,11 @@ app:
   name: "MyApp"
 
 template: generic
+
+# App Store Connect names. All text lives in captions/<language>.yaml, English
+# included; captures, order, sizes and style stay here, once. To add a
+# language, add it here and add its captions file.
+languages: [en-US, ja, ar-SA]
 
 devices:
   iphone:
@@ -25,19 +30,20 @@ style:
   theme: light
   accent: "#3E63DD"
 
-# headline supports manual line breaks ("\n" in a double-quoted YAML string)
-# and [[keyword]] accent marks. A screenshot item may also override any
-# style key per panel (e.g. one dark panel in a light set: add `theme: dark`
-# to that item).
+# One capture set serves every language. `id` links a panel to its captions.
+# An item may override any style key for its panel (for example `theme: dark`).
 screenshots:
   - id: screen1
     iphone: "01_screen1.png"
     ipad: "01_screen1.png"
-    headline: "Your [[headline]] here."
-    subheadline: "Optional subheadline."
 
   - id: screen2
     iphone: "02_screen2.png"
     ipad: "02_screen2.png"
-    headline: "Another feature."
-    subheadline: null
+
+# Used by `make backup` and `make upload` only. These values are made up.
+upload:
+  app_id: com.example.MyApp            # bundle identifier
+  metadata_path: ~/path/to/store       # store text, one folder per language
+  skip_text:                           # fields that are empty on purpose
+    ar-SA: [promotional_text]

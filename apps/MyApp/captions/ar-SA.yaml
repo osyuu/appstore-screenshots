@@ -1,0 +1,9 @@
+screen1:
+  headline: "اكتب [[العنوان]] هنا."
+  subheadline: "العنوان الفرعي اختياري."
+  badge: null
+
+screen2:
+  headline: "ميزة أخرى."
+  subheadline: null
+  badge: "جديد"
