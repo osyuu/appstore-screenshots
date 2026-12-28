@@ -86,10 +86,8 @@ class Stopped(UploadTest):
     def test_during_a_backup(self):
         self.use_real_fastlane()
         self.save_store(wait_on="download")
-        before = self.files("apps/Demo/backups")
         self.stop("backup", self.home / "waiting", "No backup was saved")
-        self.assertEqual(self.files("apps/Demo/backups"), before)
-        self.assertEqual(len(list((self.app / "backups").iterdir())), 1)
+        self.assertEqual(list((self.app / "backups").iterdir()), [])
 
     def real_upload(self, wait_on, message):
         self.config["devices"] = {"iphone": {"size": [1284, 2778]},
@@ -101,11 +99,6 @@ class Stopped(UploadTest):
 
     def test_at_the_preview(self):
         self.real_upload("preview", "You stopped it. Nothing was changed")
-
-    def test_while_the_version_is_saved(self):
-        before = self.files("apps/Demo/backups")
-        self.real_upload("download", "Stopped. Nothing was changed")
-        self.assertEqual(self.files("apps/Demo/backups"), before)
 
     def test_in_the_upload(self):
         self.real_upload("upload image", "run the same command again: "

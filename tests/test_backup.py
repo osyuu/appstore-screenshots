@@ -59,6 +59,14 @@ class Backup(StoreTest):
                          "No backup was saved")
         self.assertEqual(self.saved(), [])
 
+    def test_unfinished_image_is_named_and_the_rest_is_saved(self):
+        self.use_real_fastlane()
+        self.save_store(live=None, broken_images="en-US")
+        result = self.make("backup", APP="Demo")
+        self.assertWorks(result)
+        self.assertIn("en-US: APP_IPAD_97: old0.png (FAILED)", result.stdout)
+        self.assertEqual(len(self.saved()), 1)
+
     def test_works_before_the_app_has_languages(self):
         del self.config["languages"]
         self.save()

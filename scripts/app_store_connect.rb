@@ -158,13 +158,11 @@ module AppStoreConnect
     end
 
     def info(request)
-      live = @app.get_live_app_store_version
       editable = @app.get_edit_app_store_version
       editable_info = @app.fetch_edit_app_info
       {
         unsupported_languages: request["languages"] - Deliver::Languages::ALL_LANGUAGES,
         versions: @app.get_app_store_versions(filter: { platform: Spaceship::ConnectAPI::Platform::IOS }).map { |v| identify(v) },
-        live: live && identify(live),
         editable: editable && describe(editable, editable_info || @app.fetch_live_app_info),
         # null if the app information cannot be edited.
         app_info_languages: editable_info&.get_app_info_localizations&.map(&:locale),

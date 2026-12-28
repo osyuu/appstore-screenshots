@@ -34,8 +34,6 @@ class UploadTest(StoreTest):
             (self.texts / language).mkdir(parents=True)
             for field in FIELDS:
                 self.text(language, field).write_text(f"{language} new {field}\n")
-        self.assertWorks(self.make("backup", APP="Demo"))
-        (self.home / "calls.json").unlink()
 
     def text(self, language, field):
         return self.texts / language / f"{field}.txt"
@@ -193,6 +191,7 @@ class StopsBeforeFastlane(UploadTest):
             self.upload(), "6 problem(s)", "ja: 11 iphone images; Apple allows 10")
 
     def test_second_run_while_one_is_running(self):
+        (self.root / "staging").mkdir()
         with open(self.root / "staging/Demo.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             self.assertNeverStarted(self.upload(), "already running")
@@ -200,28 +199,6 @@ class StopsBeforeFastlane(UploadTest):
 
 
 class StopsBeforeThePreview(UploadTest):
-    def test_no_backup(self):
-        shutil.rmtree(self.app / "backups")
-        self.assertNotDelivered(self.upload(), "No complete backup of the live "
-                                "version 1.0", "make backup APP=Demo")
-
-    def test_backup_of_an_older_version(self):
-        self.save_store(live=self.version("1.0.5", "newer", "READY_FOR_DISTRIBUTION"))
-        self.assertNotDelivered(self.upload(), "live version 1.0.5",
-                                "the last one is of 1.0")
-
-    def test_incomplete_backup(self):
-        folder, = (self.app / "backups").iterdir()
-        next((folder / "screenshots/de-DE").iterdir()).unlink()
-        self.assertNotDelivered(self.upload(), "is incomplete", "de-DE: APP_")
-
-    def test_backup_from_before_the_release_does_not_count(self):
-        """The same version can have changed after that backup."""
-        folder, = (self.app / "backups").iterdir()
-        saved = json.loads((folder / "backup.json").read_text())
-        (folder / "backup.json").write_text(json.dumps({**saved, "kind": "editable"}))
-        self.assertNotDelivered(self.upload(), "No complete backup")
-
     def test_no_editable_version(self):
         self.save_store(editable=None)
         self.assertNotDelivered(self.upload(), "Create a new version")
@@ -384,9 +361,7 @@ class ChecksTheResult(UploadTest):
         self.assertNotIn("Nothing was changed", output)
 
     def test_first_version_has_no_release_notes(self):
-        shutil.rmtree(self.app / "backups")
         self.save_store(live=None)
-        self.assertWorks(self.make("backup", APP="Demo"))
         self.assertWorks(self.upload())
 
 
@@ -540,64 +515,23 @@ class WithRealFastlane(UploadTest):
             self.assertStops(result, "Version 1.1", state, "Nothing was changed")
             self.assertNotIn("Create a new version", result.stdout)
 
-    def copies(self):
-        """version, kind and folder of every backup, oldest first."""
-        found = []
-        for folder in sorted((self.app / "backups").iterdir()):
-            saved = json.loads((folder / "backup.json").read_text())
-            found.append((saved["version"]["version"], saved["kind"], folder))
-        return found
-
-    def test_saves_the_version_that_it_replaces(self):
+    def test_needs_no_backup_and_makes_none(self):
         self.use_real_fastlane()
-        self.save_store(confirm=False)
-        result = self.upload()
-        (_, live, _), (number, kind, folder) = self.copies()
-        self.assertEqual((live, number, kind), ("live", "1.1", "editable"))
-        self.assertStops(result, "You declined", str(folder))
-        self.assertEqual((folder / "metadata/en-US/keywords.txt").read_text(),
-                         "en-US keywords of 1.1\n")
-        self.assertEqual((folder / "metadata/en-US/subtitle.txt").read_text(),
-                         "en-US subtitle of 1.1\n")
-        self.assertEqual(len(list((folder / "screenshots").rglob("*.png"))), 6)
-        # The same content is not saved twice, but a broken copy does not count.
-        self.assertStops(self.upload(), "You declined", str(folder))
-        self.assertEqual(len(self.copies()), 2)
-        next((folder / "screenshots/en-US").iterdir()).unlink()
-        self.save_store(confirm=True)
         self.assertWorks(self.upload())
-        self.assertEqual(len(self.copies()), 3)
-        # Now the version has other content, under the same id.
-        self.assertWorks(self.upload())
-        self.assertEqual((self.copies()[-1][2] / "metadata/ja/subtitle.txt").read_text(),
-                         "ja new subtitle\n")
+        self.assertFalse((self.app / "backups").exists())
 
-    def test_never_released_app_needs_no_backup_of_its_own(self):
+    def test_never_released_app(self):
         self.use_real_fastlane()
-        shutil.rmtree(self.app / "backups")
         self.save_store(live=None)
-        result = self.upload()
-        self.assertWorks(result)
-        self.assertEqual([c[:2] for c in self.copies()], [("1.1", "editable")])
+        self.assertWorks(self.upload())
         self.assertEqual(
             self.store_after()["editable"]["ja"]["texts"]["whats_new"],
             "ja whats_new of 1.1")
 
-    def test_unfinished_images_are_listed_and_do_not_block_the_repair(self):
+    def test_unfinished_images_do_not_block_the_repair(self):
         self.use_real_fastlane()
         self.save_store(broken_images="en-US")
-        result = self.upload()
-        self.assertWorks(result)
-        self.assertIn("en-US: APP_IPAD_97: old0.png (FAILED)", result.stdout)
-        self.assertEqual(self.copies()[-1][1], "editable")
-
-    def test_stops_when_the_version_cannot_be_saved(self):
-        self.use_real_fastlane()
-        self.save_store(lost_images=1)
-        self.assertStops(self.upload(), "not saved: en-US: APP_IPHONE_65: old1.png",
-                         "Nothing was changed")
-        self.assertEqual(self.store_after()["changes"], [])
-        self.assertEqual(len(self.copies()), 1)
+        self.assertWorks(self.upload())
 
     def test_only_screenshots_sends_no_text(self):
         self.use_real_fastlane()

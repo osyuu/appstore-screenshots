@@ -375,13 +375,15 @@ upload. If a field is empty on purpose, list it under `skip_text`.
 
 ### First run
 
-1. Save what the store has now:
+1. Save what the store has now. This is optional, but an upload replaces the
+   images and text in the store, and nothing else keeps a copy of them:
 
    ```bash
    make backup APP=MyApp
    ```
 
-   The backup lands in `apps/MyApp/backups/<timestamp>/`. To start your store
+   This saves the live version to `apps/MyApp/backups/<timestamp>/`. An app
+   that was never released has none, so its editable version is saved. To start your store
    text from it, copy language folders from its `metadata/` to
    `metadata_path`. Copy nothing else into a repo, because
    `review_information/` can hold contact details and a demo password.
@@ -398,8 +400,7 @@ upload. If a field is empty on purpose, list it under `skip_text`.
    make upload APP=MyApp ONLY=text
    ```
 
-   The command renders every image again and checks the set. It saves a copy
-   of the version that it will change to `apps/MyApp/backups/`. It then prints
+   The command renders every image again and checks the set. It then prints
    what will change and opens a preview in the browser. Nothing is changed
    until you answer `y`.
 
@@ -413,11 +414,11 @@ An upload replaces **every** image size of each language it sends, also sizes
 that your config does not have. The list before the preview names them.
 Languages that are not in your config stay untouched.
 
-An upload needs a complete backup of the version that is live, so run
-`make backup` again after each release. An app that was never released needs
-none, because the upload saves the version you are preparing by itself. Images
-that App Store Connect has not finished cannot be saved. The list before the
-preview names them.
+An upload makes no backup. Your captions, captures and text files are the
+source of what it sends. Text or images that you changed by hand in the version
+you are preparing are lost when an upload replaces them, and `make backup` does
+not save them while the app has a live version. So make such changes in your
+files.
 
 ### If something goes wrong
 

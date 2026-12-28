@@ -53,7 +53,7 @@ upload:
 - API key: `~/.appstoreconnect/api_key.json` (fastlane's JSON format), shared by all apps. If it is missing, say where it should be. Never print it.
 - One upload per app at a time, by a lock that the system releases when the process ends.
 
-**Before the preview**, ask App Store Connect, save a copy of the version that will change (section 5), and print: that version, where its copy is, images that could not be saved, languages in the store that stay untouched, and the image sets that will be deleted. deliver deletes *every* device size of an uploaded language, not only the sizes sent.
+**Before the preview**, ask App Store Connect and print: the version that will change, languages in the store that stay untouched, and the image sets that will be deleted. deliver deletes *every* device size of an uploaded language, not only the sizes sent.
 
 **After deliver ends without an error**, read the version and the app information back and compare them with what was sent. deliver logs a failed image and goes on, takes an equal image in another language for the lost one, and can leave out text. So its exit code is no proof.
 - Compare every text field that was sent, except for whitespace at line ends and around the text, and every image set of the uploaded languages: file names in order, and the checksum once Apple has published it.
@@ -83,9 +83,9 @@ upload:
 ## 5. Backup
 - `make backup APP=X` saves text and screenshots of the live version to `apps/<App>/backups/<timestamp>/`. An app that was never released uses its editable version.
 - Write to a temporary name and rename when complete, so a broken backup never counts. Never overwrite an earlier one.
-- Compare every text file and image with the store: deliver leaves out an image without an address and says nothing. An image that Apple has not finished has no address. It is listed as not saved and does not make the backup incomplete, or an upload that broke off could never be repaired.
-- Record the version in the backup, with all its texts and the name, checksum and state of each image. The upload needs a complete backup of the version that is live now, and otherwise says to run `make backup`.
-- The upload also saves the editable version by itself, to the same place and with the same check, after every check has passed and before the question. If that fails, it stops and nothing was changed. It makes no second copy when a complete one has exactly the same texts and images. So a never released app needs no `make backup` first: that rule is gone, because it accepted an old backup of a version that had changed since.
+- Compare every text file and image with the store: deliver leaves out an image without an address and says nothing. An image that Apple has not finished has no address. It is listed as not saved and does not make the backup incomplete.
+- Record the version in the backup, with all its texts and the name, checksum and state of each image.
+- An upload neither needs nor makes a backup **(user)**. This replaces the first rule, that it refuses to run without one. The images can be rendered again and the text files are kept in git, so each upload stored over 200 MB that nobody needed. Accepted: text or images changed by hand in the editable version are lost.
 - A backup contains review contact details and possibly a demo password. Only its language folders may be copied into an app's repo.
 
 ## 6. What stays local

@@ -331,7 +331,6 @@ def ask_store(request: dict, folder: Path, lock: int) -> dict:
 @dataclass(frozen=True)
 class Copy:
     folder: Path
-    app_id: str
     kind: str            # live or editable
     version: dict        # every text and image, as App Store Connect had them
     missing: List[str]   # a copy with any of these does not count
@@ -341,18 +340,7 @@ class Copy:
 def read_copy(folder: Path) -> Copy:
     saved = json.loads((folder / "backup.json").read_text(encoding="utf-8"))
     version = saved["version"]
-    return Copy(folder, saved["app_id"], saved["kind"], version,
-                *check_copy(folder, version))
-
-
-def read_copies(app_dir: Path) -> Iterator[Tuple[str, Optional[Copy]]]:
-    """Newest first, with None for one that cannot be read."""
-    for folder in sorted((app_dir / "backups").glob("[!.]*"), reverse=True):
-        try:
-            copy = read_copy(folder)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            copy = None
-        yield folder.name, copy
+    return Copy(folder, saved["kind"], version, *check_copy(folder, version))
 
 
 def check_copy(folder: Path, version: dict) -> Tuple[List[str], List[str]]:
@@ -438,41 +426,6 @@ def print_unsaved(copy: Copy) -> None:
         print(f"    {image}")
 
 
-def find_live_backup_problem(app: str, app_dir: Path, app_id: str,
-                             live: dict) -> Optional[str]:
-    """None if there is a complete backup of the version that is live now."""
-    others, broken = [], []
-    for name, copy in read_copies(app_dir):
-        if copy is None:
-            broken.append(f"{name} is incomplete (backup.json cannot be read)")
-        # A version saved while it was still editable can have changed before
-        # it went live, so the kind must match too.
-        elif copy.app_id != app_id or copy.kind != "live":
-            continue
-        elif copy.version["id"] != live["id"]:
-            others.append(copy.version["version"])
-        elif copy.missing:
-            broken.append(f"{name} is incomplete ({'; '.join(copy.missing)})")
-        else:
-            return None
-    text = f"No complete backup of the live version {live['version']}"
-    if broken:
-        text += f": {'; '.join(broken)}"
-    elif others:
-        text += f"; the last one is of {others[0]}"
-    return f"{text}. Run: make backup APP={shlex.quote(app)}"
-
-
-def find_copy(app_dir: Path, app_id: str, version: dict) -> Optional[Copy]:
-    """The newest complete copy with exactly the content that is there now."""
-    for _, copy in read_copies(app_dir):
-        if copy and copy.app_id == app_id and not copy.missing and all(
-                copy.version[key] == version[key]
-                for key in ("id", "texts", "images")):
-            return copy
-    return None
-
-
 def free_name(folder: Path, name: str) -> Path:
     path, number = folder / name, 1
     while path.exists():
@@ -501,8 +454,8 @@ def check_image_sets(panels: Sequence[render.Panel],
     return problems
 
 
-def check_store(app: str, app_dir: Path, app_id: str, store: dict,
-                languages: Sequence[str], text: bool) -> List[str]:
+def check_store(store: dict, languages: Sequence[str],
+                text: bool) -> List[str]:
     problems = [f"App Store Connect has no language {language}"
                 for language in store["unsupported_languages"]]
     editable = store["editable"]
@@ -534,10 +487,6 @@ def check_store(app: str, app_dir: Path, app_id: str, store: dict,
                      "its app name, then run this again"
                      for language in languages if language not in present
                      and language not in store["unsupported_languages"]]
-    if store["live"]:
-        problem = find_live_backup_problem(app, app_dir, app_id, store["live"])
-        if problem:
-            problems.append(problem)
     return problems
 
 
@@ -548,15 +497,13 @@ def is_first_version(store: dict) -> bool:
 
 def print_plan(app_id: str, store: dict, languages: Sequence[str],
                panels: Sequence[render.Panel],
-               texts: Dict[Tuple[str, str], str], copy: Copy) -> None:
+               texts: Dict[Tuple[str, str], str]) -> None:
     editable = store["editable"]
     present = editable["images"]
     untouched = [name for name in present if name not in languages]
     print(f"\nApp Store Connect: {app_id}")
     print(f"  Version that will change: {editable['version']} "
           f"({editable['state']})")
-    print(f"  Copy of what it has now: {copy.folder}")
-    print_unsaved(copy)
     print("  Languages in the store that stay untouched: "
           f"{', '.join(untouched) or 'none'}")
     if texts:
@@ -641,19 +588,11 @@ def upload(app: str, only: str) -> int:
                         panel.device: str(staged_image(screenshots, panel))
                         for panel in panels}}
         store = ask_store(question, folder, lock)
-        problems = check_store(app, app_dir, settings.app_id, store,
-                               languages, text)
+        problems = check_store(store, languages, text)
         problems += check_image_sets(panels, store["image_sets"])
         if problems:
             raise ProblemsFound(problems)
-        # Only now, because a check can no longer refuse the upload.
-        version = store["editable"]
-        copy = find_copy(app_dir, settings.app_id, version)
-        if copy is None:
-            print(f"\nSaving version {version['version']} before it changes ...",
-                  flush=True)
-            copy = save_copy(app, settings.app_id, ["editable"], lock)
-        print_plan(settings.app_id, store, languages, panels, texts, copy)
+        print_plan(settings.app_id, store, languages, panels, texts)
         answer = call_ruby(
             {"action": "deliver", "app_id": settings.app_id,
              "languages": languages, "text": text, "images": images,
