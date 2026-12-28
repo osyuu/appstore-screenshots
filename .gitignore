@@ -23,3 +23,12 @@ assets/fonts/*
 # rendering experiments — not part of the generic tool
 design/
 render/
+
+# Upload: gems, staged files, and copies of the store. A backup can contain
+# review contact details and a demo password.
+vendor/
+.bundle/
+staging/
+apps/*/backups/
+Preview.html
+report.xml
